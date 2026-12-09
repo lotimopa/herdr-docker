@@ -14,7 +14,8 @@ are working in, and starts or stops it in one click.
   `127.0.0.1:port` addresses for databases and other non-HTTP ports.
 - Local site URLs read from the project's `.env` (`HOST_<name>=<host>` lines, port from
   `HTTPD_PORT`).
-- A start / stop button: `docker compose up -d` or `docker compose stop`, with a
+- Start / stop / restart buttons above the services (`docker compose up -d`, `stop`,
+  `restart`), greyed out when they do not apply, with a
   notification when it is done or fails.
 - Refreshes every 10 seconds while the window is visible.
 

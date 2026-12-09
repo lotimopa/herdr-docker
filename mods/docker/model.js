@@ -11,6 +11,12 @@ export function parsePs(stdout) {
   return text.startsWith("[") ? JSON.parse(text) : text.split("\n").map((l) => JSON.parse(l));
 }
 
+// "starter_php:8.4" → "8.4"; no tag (or a registry port only, "host:5000/img") → null.
+export function imageTag(image) {
+  const tag = (image ?? "").split("/").pop().split(":")[1];
+  return tag && tag !== "latest" ? tag.split("@")[0] : null;
+}
+
 export function label(labels, key) {
   return (labels ?? "").split(",").find((l) => l.startsWith(`${key}=`))?.slice(key.length + 1) ?? null;
 }
@@ -46,7 +52,7 @@ export function buildModel(containers, ips, { hosts, httpPort }) {
       if (p.PublishedPort) links.push(`http://localhost:${p.PublishedPort}`);
       else if (ip) links.push(`http://${ip}:${p.TargetPort}`);
     }
-    return { name: c.Service, state: c.State, health: c.Health || null, status: c.Status, image: c.Image, links, addresses };
+    return { name: c.Service, state: c.State, health: c.Health || null, status: c.Status, image: c.Image, tag: imageTag(c.Image), links, addresses };
   });
   return {
     project: containers[0]?.Project ?? null,
@@ -54,4 +60,10 @@ export function buildModel(containers, ips, { hosts, httpPort }) {
     sites,
     services,
   };
+}
+
+// Compose's "container name already in use" errors → [["maildev", "57f82c63…"]], deduplicated.
+export function nameConflicts(stderr) {
+  const found = [...stderr.matchAll(/container name "\/([^"]+)" is already in use by container "([0-9a-f]+)"/g)];
+  return [...new Map(found.map((m) => [m[1], m[2]])).entries()];
 }
